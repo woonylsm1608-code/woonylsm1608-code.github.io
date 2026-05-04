@@ -1,397 +1,1036 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>이미지 & PDF 텍스트 추출기 (OCR)</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
-    <!-- Font Awesome -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- Tesseract.js (OCR) -->
-    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-    <!-- PDF.js (PDF to Image) -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>📚 공부 도우미 v2</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#F0EEE9;--card:#FFFFFF;--card2:#F7F5F2;--card3:#EFEDE8;
+  --text:#1A1A1A;--text2:#5C5C5C;--text3:#A0A0A0;
+  --border:#E0DDD6;--accent:#3D5AFE;--accent2:#536DFE;
+  --green:#2E7D32;--red:#C62828;--orange:#E65100;--yellow:#F9A825;
+  --purple:#6A1B9A;
+  --shadow:0 1px 3px rgba(0,0,0,.06);--shadow2:0 6px 24px rgba(0,0,0,.1);
+  --radius:16px;--radius-sm:12px;--radius-xs:8px;
+  --comtime-width:440px;
+}
+.dark{
+  --bg:#0F0F12;--card:#1A1A20;--card2:#22222A;--card3:#2A2A35;
+  --text:#F0EEE9;--text2:#A8A8B8;--text3:#5A5A70;
+  --border:#2E2E3A;
+  --shadow:0 1px 3px rgba(0,0,0,.3);--shadow2:0 6px 24px rgba(0,0,0,.5);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;transition:background .3s,color .3s}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@keyframes slideUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+@keyframes countUp{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:scale(1)}}
 
-    <script>
-        // PDF.js 워커 설정
-        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-    </script>
+/* Layout */
+.layout{display:flex;max-width:1500px;margin:0 auto;padding:16px;gap:16px;min-height:100vh}
+.main{flex:1;min-width:0}
+.sidebar{width:var(--comtime-width);flex-shrink:0;position:sticky;top:16px;height:calc(100vh - 32px);display:flex;flex-direction:column;gap:12px}
 
-    <style>
-        body { font-family: 'Noto Sans KR', sans-serif; background-color: #f3f4f6; }
-        .drag-active { border-color: #3b82f6 !important; background-color: #eff6ff !important; }
-        /* 스크롤바 스타일 */
-        textarea::-webkit-scrollbar { width: 8px; }
-        textarea::-webkit-scrollbar-track { background: #f1f1f1; }
-        textarea::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 4px; }
-    </style>
+/* Header */
+.hdr{display:flex;align-items:center;gap:10px;margin-bottom:18px;padding:4px 0}
+.hdr h1{font-size:20px;font-weight:900;letter-spacing:-.5px}
+.hdr-actions{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+.hdr-btn{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-sm);padding:7px 12px;font-size:11.5px;font-weight:700;color:var(--text2);cursor:pointer;font-family:inherit;transition:all .15s;display:flex;align-items:center;gap:4px}
+.hdr-btn:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+/* Countdown Banner */
+.countdown-banner{background:linear-gradient(135deg,#1a237e,#283593,#3949ab);border-radius:var(--radius);padding:16px 20px;margin-bottom:16px;display:flex;align-items:center;gap:16px;box-shadow:0 4px 20px rgba(61,90,254,.25);animation:fadeIn .4s ease}
+.cd-label{font-size:11px;font-weight:700;color:rgba(255,255,255,.7);text-transform:uppercase;letter-spacing:.8px}
+.cd-name{font-size:14px;font-weight:800;color:#fff;margin-top:2px}
+.cd-days{font-family:'Space Mono',monospace;font-size:48px;font-weight:700;color:#fff;line-height:1;animation:countUp .5s ease}
+.cd-unit{font-size:11px;color:rgba(255,255,255,.6);font-weight:600;margin-top:4px;text-align:center}
+.cd-divider{width:1px;height:52px;background:rgba(255,255,255,.2)}
+.cd-info{flex:1}
+.cd-none{font-size:13px;color:rgba(255,255,255,.7);flex:1}
+
+/* Comtime */
+.ct-box{background:var(--card);border-radius:var(--radius);overflow:hidden;flex:1;display:flex;flex-direction:column;box-shadow:var(--shadow)}
+.ct-box-hdr{padding:10px 14px;font-size:12px;font-weight:700;color:var(--text2);border-bottom:1px solid var(--border);background:var(--card2);display:flex;align-items:center;gap:6px}
+.ct-box iframe{flex:1;border:none;width:100%;min-height:0}
+
+/* Tabs */
+.tabs{display:flex;gap:3px;background:var(--card);border-radius:var(--radius);padding:4px;margin-bottom:16px;box-shadow:var(--shadow);overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:0 0 auto;padding:8px 12px;border-radius:var(--radius-sm);border:none;cursor:pointer;font-weight:600;font-size:11.5px;font-family:inherit;background:transparent;color:var(--text3);transition:all .2s;white-space:nowrap}
+.tabs button.active{background:var(--text);color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.tabs button:hover:not(.active){color:var(--text2);background:var(--card2)}
+
+/* Subjects */
+.subjects{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:14px}
+.spill{display:inline-flex;align-items:center;gap:4px;padding:5px 10px;border-radius:20px;border:2px solid transparent;cursor:pointer;font-size:11px;font-weight:500;color:var(--text2);background:var(--card);white-space:nowrap;transition:all .15s;font-family:inherit;box-shadow:var(--shadow)}
+.spill.active{font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.1)}
+.spill:hover{transform:translateY(-1px)}
+
+/* Panel */
+.panel{background:var(--card);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow);margin-bottom:12px;animation:fadeIn .25s ease}
+.panel-title{font-size:13px;font-weight:800;margin-bottom:12px;display:flex;align-items:center;gap:6px;color:var(--text)}
+
+/* Inputs */
+.inp{width:100%;padding:9px 13px;border-radius:var(--radius-sm);border:1.5px solid var(--border);font-size:13px;font-family:inherit;outline:none;background:var(--card2);color:var(--text);transition:border .2s,box-shadow .2s}
+.inp:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(61,90,254,.1)}
+textarea.inp{resize:vertical;min-height:72px;line-height:1.7}
+select.inp{cursor:pointer}
+
+/* Buttons */
+.btn{padding:8px 18px;border:none;border-radius:var(--radius-sm);cursor:pointer;font-weight:700;font-size:12.5px;font-family:inherit;transition:all .15s;display:inline-flex;align-items:center;gap:5px}
+.btn:active{transform:scale(.97)}
+.btn-p{background:var(--accent);color:#fff}
+.btn-p:hover{background:var(--accent2)}
+.btn-g{background:var(--green);color:#fff}
+.btn-s{background:var(--card2);color:var(--text2);border:1px solid var(--border)}
+.btn-s:hover{background:var(--border)}
+.btn-r{background:var(--red);color:#fff}
+.btn-icon{background:none;border:none;cursor:pointer;font-size:14px;padding:4px;opacity:.4;transition:all .15s}
+.btn-icon:hover{opacity:1;transform:scale(1.15)}
+
+/* Item cards */
+.icard{background:var(--card);border-radius:var(--radius-sm);padding:13px 15px;margin-bottom:7px;box-shadow:var(--shadow);animation:slideUp .3s ease;transition:transform .15s}
+.icard:hover{transform:translateY(-1px)}
+.icard-l{border-left:4px solid var(--accent)}
+.badge{padding:3px 9px;border-radius:6px;font-size:10px;font-weight:800;display:inline-block;letter-spacing:.4px}
+.empty{text-align:center;color:var(--text3);padding:40px 20px}
+.empty .ei{font-size:36px;margin-bottom:10px;opacity:.45}
+.flex-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.flex-between{display:flex;justify-content:space-between;align-items:center}
+.g-8{gap:8px}.g-12{gap:12px}
+.mt-8{margin-top:8px}.mt-12{margin-top:12px}.mb-8{margin-bottom:8px}.mb-12{margin-bottom:12px}
+
+/* Toast */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(50px);background:var(--text);color:var(--bg);padding:11px 26px;border-radius:var(--radius-sm);font-size:12.5px;font-weight:700;z-index:9998;transition:all .3s;opacity:0;pointer-events:none}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+
+/* Image */
+.upload-area{border:2px dashed var(--border);border-radius:var(--radius-sm);padding:18px;text-align:center;cursor:pointer;color:var(--text3);font-size:12.5px;transition:all .2s}
+.upload-area:hover{border-color:var(--accent);background:rgba(61,90,254,.03)}
+.img-gallery{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.img-item{position:relative;border-radius:10px;overflow:hidden;box-shadow:var(--shadow);cursor:pointer;transition:transform .15s}
+.img-item:hover{transform:scale(1.03)}
+.img-item img{display:block;height:100px;width:auto;max-width:170px;object-fit:cover}
+.img-item .xb{position:absolute;top:4px;right:4px;background:rgba(0,0,0,.6);color:#fff;border:none;border-radius:50%;width:20px;height:20px;font-size:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .15s}
+.img-item:hover .xb{opacity:1}
+.img-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:9999;align-items:center;justify-content:center;cursor:pointer}
+.img-modal.show{display:flex}
+.img-modal img{max-width:92vw;max-height:90vh;border-radius:10px}
+
+/* Perf */
+.pcard{background:var(--card);border-radius:var(--radius-sm);padding:14px;margin-bottom:8px;box-shadow:var(--shadow);animation:slideUp .3s ease}
+.pprog{height:4px;border-radius:2px;background:var(--border);margin-top:8px;overflow:hidden}
+.pprog-bar{height:100%;border-radius:2px}
+
+/* Modals */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:8000;align-items:center;justify-content:center;backdrop-filter:blur(3px)}
+.overlay.show{display:flex}
+.modal{background:var(--card);border-radius:20px;width:95%;max-width:720px;max-height:90vh;overflow-y:auto;padding:26px;box-shadow:var(--shadow2)}
+.modal-sm{max-width:440px}
+.modal-lg{max-width:900px}
+
+/* Timetable */
+.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:11.5px;margin-top:12px}
+.tbl th,.tbl td{border:1px solid var(--border);padding:8px 5px;text-align:center;vertical-align:top}
+.tbl th{background:var(--card2);font-weight:800;font-size:10.5px;color:var(--text2)}
+.tbl td{background:var(--card)}
+.tcell{position:relative;min-height:44px;cursor:default}
+.tcell:hover .tadd{opacity:1}
+.tadd{position:absolute;bottom:2px;right:2px;width:18px;height:18px;border-radius:50%;background:var(--accent);color:#fff;border:none;cursor:pointer;font-size:12px;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .15s}
+.tsubj{font-weight:800;font-size:11px}
+.tteach{font-size:9px;color:var(--text2);cursor:pointer;text-decoration:underline dotted}
+.tteach:hover{color:var(--accent)}
+.tnote{font-size:8.5px;color:var(--text3);margin-top:2px;max-height:18px;overflow:hidden}
+.stars{font-size:24px;cursor:pointer;letter-spacing:4px}
+
+/* Feedback */
+.fb-btn{position:fixed;bottom:20px;left:20px;width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,var(--accent),#7C4DFF);color:#fff;border:none;cursor:pointer;font-size:20px;box-shadow:0 4px 18px rgba(61,90,254,.3);z-index:7000;transition:transform .2s}
+.fb-btn:hover{transform:scale(1.1)}
+.fb-panel{display:none;position:fixed;bottom:76px;left:20px;width:330px;background:var(--card);border-radius:20px;box-shadow:var(--shadow2);z-index:7000;flex-direction:column;overflow:hidden;border:1px solid var(--border)}
+.fb-panel.show{display:flex}
+.fb-hdr{padding:12px 16px;background:linear-gradient(135deg,var(--accent),#7C4DFF);color:#fff;font-weight:700;font-size:12.5px;display:flex;justify-content:space-between;align-items:center}
+.fb-hdr button{background:none;border:none;color:#fff;cursor:pointer;font-size:17px}
+.fb-msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:7px;min-height:160px;max-height:260px}
+.fb-msg{padding:8px 12px;border-radius:13px;font-size:11.5px;line-height:1.5;max-width:85%;animation:fadeIn .2s}
+.fb-msg.user{align-self:flex-end;background:var(--accent);color:#fff;border-bottom-right-radius:4px}
+.fb-msg.sys{align-self:flex-start;background:var(--card2);border-bottom-left-radius:4px;color:var(--text)}
+.fb-foot{display:flex;gap:5px;padding:10px 12px;border-top:1px solid var(--border)}
+.fb-foot select{padding:6px 7px;border-radius:8px;border:1px solid var(--border);font-size:10.5px;font-family:inherit;background:var(--card2);color:var(--text)}
+.fb-foot input{flex:1;padding:8px 11px;border-radius:9px;border:1px solid var(--border);font-size:11.5px;font-family:inherit;outline:none;background:var(--card2);color:var(--text)}
+.fb-foot input:focus{border-color:var(--accent)}
+.fb-foot button{padding:7px 13px;border-radius:9px;background:var(--accent);color:#fff;border:none;cursor:pointer;font-weight:700;font-size:11.5px;font-family:inherit}
+
+/* ── ATTENDANCE ── */
+.att-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:10px}
+.att-day{background:var(--card2);border-radius:8px;padding:6px 4px;text-align:center;font-size:10px;cursor:pointer;border:2px solid transparent;transition:all .15s;position:relative}
+.att-day:hover{border-color:var(--accent)}
+.att-day.present{background:#E8F5E9;border-color:#4CAF50;color:#2E7D32}
+.att-day.late{background:#FFF3E0;border-color:#FF9800;color:#E65100}
+.att-day.absent{background:#FFEBEE;border-color:#F44336;color:#C62828}
+.att-day.early{background:#E3F2FD;border-color:#2196F3;color:#1565C0}
+.dark .att-day.present{background:#1B4020;color:#81C784}
+.dark .att-day.late{background:#3E2800;color:#FFB74D}
+.dark .att-day.absent{background:#3E1010;color:#EF9A9A}
+.dark .att-day.early{background:#0D2340;color:#64B5F6}
+.att-day .att-mark{font-size:14px;display:block}
+.att-day .att-date{font-size:9px;color:var(--text3);display:block}
+.att-stat{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.att-stat-item{flex:1;min-width:70px;background:var(--card2);border-radius:10px;padding:10px 12px;text-align:center}
+.att-stat-item .n{font-size:20px;font-weight:800;font-family:'Space Mono',monospace}
+.att-stat-item .l{font-size:10px;color:var(--text3);margin-top:2px;font-weight:600}
+
+/* ── CHECKLIST ── */
+.chk-item{display:flex;align-items:center;gap:10px;padding:9px 12px;background:var(--card2);border-radius:var(--radius-xs);margin-bottom:5px;transition:all .15s}
+.chk-item.done-item{opacity:.45}
+.chk-item.done-item .chk-text{text-decoration:line-through;color:var(--text3)}
+.chk-cb{width:17px;height:17px;cursor:pointer;accent-color:var(--accent);flex-shrink:0}
+.chk-text{flex:1;font-size:12.5px;line-height:1.4}
+.chk-subj-tag{font-size:9.5px;font-weight:700;padding:2px 7px;border-radius:5px;flex-shrink:0}
+
+/* ── GRADES ── */
+.grade-card{background:var(--card2);border-radius:var(--radius-sm);padding:14px;margin-bottom:8px;border-left:4px solid var(--accent)}
+.grade-score{font-size:28px;font-weight:900;font-family:'Space Mono',monospace}
+.grade-rank{font-size:11px;color:var(--text2);margin-top:2px}
+.chart-wrap{position:relative;width:100%;margin:12px 0}
+
+/* ── SUPPLIES ── */
+.supply-item{display:flex;align-items:center;gap:10px;padding:10px 13px;background:var(--card2);border-radius:var(--radius-xs);margin-bottom:5px}
+.supply-item.packed{opacity:.45}
+.supply-item.packed .supply-name{text-decoration:line-through}
+.supply-cb{width:18px;height:18px;cursor:pointer;accent-color:var(--green);flex-shrink:0}
+.supply-name{flex:1;font-size:13px;font-weight:500}
+.supply-subj{font-size:10px;color:var(--text3);font-weight:600}
+
+/* ── CALENDAR ── */
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.cal-header{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-bottom:6px}
+.cal-header span{text-align:center;font-size:10.5px;font-weight:800;color:var(--text3);padding:4px 0}
+.cal-header span:first-child{color:var(--red)}
+.cal-header span:last-child{color:var(--accent)}
+.cal-day{background:var(--card2);border-radius:8px;padding:6px 5px;min-height:52px;cursor:pointer;border:2px solid transparent;transition:all .15s;position:relative}
+.cal-day:hover{border-color:var(--accent)}
+.cal-day.today{background:var(--accent);color:#fff}
+.cal-day.today .cal-dn{color:#fff}
+.cal-day.other-month{opacity:.3}
+.cal-day.has-event::after{content:'';position:absolute;bottom:4px;right:4px;width:5px;height:5px;border-radius:50%;background:var(--orange)}
+.cal-day.today.has-event::after{background:#fff}
+.cal-dn{font-size:11.5px;font-weight:700;display:block}
+.cal-evts{display:flex;flex-direction:column;gap:2px;margin-top:3px}
+.cal-evt-dot{font-size:8px;padding:1px 4px;border-radius:3px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.cal-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.cal-nav button{background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:5px 12px;cursor:pointer;font-size:12px;font-weight:700;font-family:inherit;color:var(--text);transition:all .15s}
+.cal-nav button:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+.cal-nav h3{font-size:15px;font-weight:800}
+
+/* ── BOARD ── */
+.board-post{background:var(--card);border-radius:var(--radius-sm);padding:14px 16px;margin-bottom:8px;box-shadow:var(--shadow);animation:slideUp .3s ease}
+.board-post:hover{box-shadow:var(--shadow2)}
+.board-post-hdr{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px}
+.board-author{font-size:11px;font-weight:700;color:var(--accent)}
+.board-time{font-size:10px;color:var(--text3)}
+.board-title{font-size:14px;font-weight:700;margin-bottom:4px;cursor:pointer}
+.board-title:hover{color:var(--accent)}
+.board-preview{font-size:12px;color:var(--text2);line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.board-tags{display:flex;gap:5px;margin-top:8px;flex-wrap:wrap}
+.board-tag{font-size:9.5px;padding:2px 7px;border-radius:4px;font-weight:700}
+.board-likes{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--text3);cursor:pointer;padding:3px 7px;border-radius:6px;border:1px solid var(--border);background:var(--card2);transition:all .15s;font-family:inherit;font-weight:600}
+.board-likes:hover,.board-likes.liked{background:rgba(255,60,60,.08);border-color:var(--red);color:var(--red)}
+.board-detail{display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-size:12.5px;color:var(--text2);line-height:1.7;white-space:pre-wrap}
+.board-detail.show{display:block}
+.comment-area{margin-top:10px;padding-top:10px;border-top:1px solid var(--border);display:none}
+.comment-area.show{display:block}
+.comment-item{background:var(--card2);border-radius:8px;padding:8px 10px;margin-bottom:5px;font-size:11.5px}
+.comment-meta{font-size:9.5px;color:var(--text3);margin-bottom:3px;font-weight:700}
+
+/* Grade select colors */
+.grade-S{color:#FF6B35;font-weight:900}
+.grade-A{color:#2196F3;font-weight:800}
+.grade-B{color:#4CAF50;font-weight:700}
+.grade-C{color:var(--text2)}
+
+@media(max-width:900px){
+  .layout{flex-direction:column}
+  .sidebar{width:100%;position:static;height:auto;max-height:260px}
+  .ct-box{max-height:240px}
+  .countdown-banner .cd-days{font-size:36px}
+}
+</style>
 </head>
-<body class="min-h-screen flex flex-col items-center justify-center p-4">
-
-    <div class="bg-white rounded-2xl shadow-xl w-full max-w-5xl overflow-hidden">
-        
-        <!-- Header -->
-        <div class="bg-gradient-to-r from-indigo-600 to-purple-700 p-6 text-white text-center">
-            <h1 class="text-2xl md:text-3xl font-bold mb-2">
-                <i class="fa-solid fa-file-pdf mr-2"></i>이미지 & PDF 텍스트 추출기
-            </h1>
-            <p class="text-indigo-100 text-sm md:text-base">이미지 또는 PDF를 업로드하여 텍스트로 변환하세요.</p>
-        </div>
-
-        <div class="flex flex-col md:flex-row h-full">
-            
-            <!-- Left: Inputs -->
-            <div class="w-full md:w-1/2 p-6 border-b md:border-b-0 md:border-r border-gray-200">
-                
-                <!-- Drop Zone -->
-                <div id="drop-zone" class="border-2 border-dashed border-gray-300 rounded-xl p-8 flex flex-col items-center justify-center cursor-pointer transition-all duration-300 hover:border-indigo-400 hover:bg-gray-50 h-72 relative group">
-                    <input type="file" id="file-input" class="hidden" accept="image/*,.pdf">
-                    
-                    <div id="upload-placeholder" class="text-center">
-                        <div class="w-16 h-16 bg-indigo-100 text-indigo-600 rounded-full flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform">
-                            <i class="fa-solid fa-cloud-arrow-up text-2xl"></i>
-                        </div>
-                        <p id="upload-msg" class="text-gray-600 font-medium mb-1">파일을 드래그하거나 클릭하여 업로드</p>
-                        <p class="text-gray-400 text-xs">지원: JPG, PNG, PDF (단일 파일 기본)</p>
-                    </div>
-
-                    <!-- File List Preview (for multiple/single files) -->
-                    <div id="file-preview-list" class="hidden w-full h-full overflow-y-auto pr-2 space-y-2">
-                        <!-- JS로 채워짐 -->
-                    </div>
-                    
-                    <button id="reset-btn" class="hidden absolute top-2 right-2 bg-red-500 text-white w-8 h-8 rounded-full shadow hover:bg-red-600 flex items-center justify-center z-10">
-                        <i class="fa-solid fa-times"></i>
-                    </button>
-                </div>
-
-                <!-- Settings -->
-                <div class="mt-6 space-y-4">
-                    <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-2">언어 선택</label>
-                        <div class="grid grid-cols-3 gap-2">
-                            <button class="lang-btn active bg-indigo-600 text-white py-2 rounded-lg text-sm font-medium transition-colors" data-lang="kor+eng">한글+영어</button>
-                            <button class="lang-btn bg-white text-gray-700 border border-gray-300 py-2 rounded-lg text-sm font-medium hover:bg-gray-50 transition-colors" data-lang="kor">한글만</button>
-                            <button class="lang-btn bg-white text-gray-700 border border-gray-300 py-2 rounded-lg text-sm font-medium hover:bg-gray-50 transition-colors" data-lang="eng">영어만</button>
-                        </div>
-                    </div>
-
-                    <button id="convert-btn" class="w-full bg-gray-800 hover:bg-gray-900 text-white font-bold py-3 rounded-xl shadow-lg transform active:scale-95 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2">
-                        <i class="fa-solid fa-bolt"></i> 텍스트 추출하기
-                    </button>
-                </div>
-            </div>
-
-            <!-- Right: Result -->
-            <div class="w-full md:w-1/2 p-6 bg-gray-50 flex flex-col relative">
-                <div class="flex justify-between items-center mb-4">
-                    <h2 class="text-lg font-bold text-gray-800">추출 결과</h2>
-                    <div class="flex gap-2">
-                         <span id="multi-badge" class="hidden bg-green-100 text-green-700 text-xs px-2 py-1 rounded-full font-bold">다중 파일 모드 ON</span>
-                        <button id="copy-btn" class="text-gray-500 hover:text-indigo-600 text-sm font-medium flex items-center gap-1 transition-colors" disabled>
-                            <i class="fa-regular fa-copy"></i> 복사
-                        </button>
-                    </div>
-                </div>
-
-                <div class="relative flex-grow h-[400px] md:h-auto">
-                    <textarea id="result-text" class="w-full h-full p-4 border border-gray-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none resize-none bg-white text-gray-700 leading-relaxed font-mono text-sm" placeholder="파일을 업로드 후 변환 버튼을 누르세요.&#13;&#10;(팁: 여기에 'ko11'을 입력하면 여러 파일을 동시에 올릴 수 있습니다)"></textarea>
-                    
-                    <!-- Loading Overlay -->
-                    <div id="loading-overlay" class="hidden absolute inset-0 bg-white/95 backdrop-blur-sm rounded-xl flex flex-col items-center justify-center z-20">
-                        <div class="w-12 h-12 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin mb-3"></div>
-                        <p id="status-main" class="text-gray-800 font-bold text-lg">처리 중...</p>
-                        <p id="status-sub" class="text-gray-500 text-sm mb-4">잠시만 기다려주세요</p>
-                        <div class="w-64 h-2 bg-gray-200 rounded-full overflow-hidden">
-                            <div id="progress-bar" class="h-full bg-indigo-600 rounded-full transition-all duration-300 w-0"></div>
-                        </div>
-                        <p id="progress-percent" class="text-xs text-gray-500 mt-1">0%</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-        
-        <div class="bg-gray-100 p-3 text-center text-xs text-gray-500 border-t border-gray-200">
-            Client-side OCR via Tesseract.js & PDF.js
-        </div>
+<body>
+<div class="layout">
+  <div class="main">
+    <div class="hdr">
+      <h1>📚 공부 도우미</h1>
+      <div class="hdr-actions">
+        <button class="hdr-btn" onclick="openTT()">📅 시간표</button>
+        <button class="hdr-btn" id="darkBtn" onclick="toggleDark()">🌙 다크</button>
+      </div>
     </div>
-
-    <!-- Toast Notification -->
-    <div id="toast" class="fixed bottom-10 left-1/2 transform -translate-x-1/2 bg-gray-900 text-white px-6 py-3 rounded-full shadow-2xl transition-all duration-300 opacity-0 translate-y-10 pointer-events-none z-50 flex items-center gap-2">
-        <i class="fa-solid fa-circle-info text-indigo-400"></i> <span id="toast-msg">알림</span>
+    <!-- Countdown Banner -->
+    <div id="cdBanner"></div>
+    <div class="tabs" id="tabs"></div>
+    <div class="subjects" id="subjects"></div>
+    <div id="content"></div>
+  </div>
+  <div class="sidebar">
+    <div class="ct-box">
+      <div class="ct-box-hdr">🖥️ 컴시간 알리미</div>
+      <iframe src="http://www.xn--s39aj90b0nb2xw6xh.kr/"></iframe>
     </div>
+  </div>
+</div>
 
-    <script>
-        // --- DOM Elements ---
-        const dropZone = document.getElementById('drop-zone');
-        const fileInput = document.getElementById('file-input');
-        const uploadPlaceholder = document.getElementById('upload-placeholder');
-        const filePreviewList = document.getElementById('file-preview-list');
-        const resetBtn = document.getElementById('reset-btn');
-        const convertBtn = document.getElementById('convert-btn');
-        const resultText = document.getElementById('result-text');
-        const loadingOverlay = document.getElementById('loading-overlay');
-        const statusMain = document.getElementById('status-main');
-        const statusSub = document.getElementById('status-sub');
-        const progressBar = document.getElementById('progress-bar');
-        const progressPercent = document.getElementById('progress-percent');
-        const langBtns = document.querySelectorAll('.lang-btn');
-        const toast = document.getElementById('toast');
-        const multiBadge = document.getElementById('multi-badge');
+<button class="fb-btn" onclick="toggleFB()">💬</button>
+<div class="fb-panel" id="fbPanel">
+  <div class="fb-hdr"><span>💬 문의 · 건의 · 오류신고</span><button onclick="toggleFB()">✕</button></div>
+  <div class="fb-msgs" id="fbMsgs"></div>
+  <div class="fb-foot">
+    <select id="fbType"><option value="건의">건의</option><option value="오류">오류</option><option value="문의">문의</option></select>
+    <input id="fbInput" placeholder="내용 입력..." onkeydown="if(event.key==='Enter')sendFB()">
+    <button onclick="sendFB()">전송</button>
+  </div>
+</div>
 
-        // --- State ---
-        let selectedFiles = [];
-        let currentLang = 'kor+eng';
-        let isMultiMode = false;
+<!-- Overlays -->
+<div class="overlay" id="ttOv" onclick="if(event.target===this)closeTT()"><div class="modal" id="ttM"></div></div>
+<div class="overlay" id="trOv" onclick="if(event.target===this)closeTR()"><div class="modal modal-sm" id="trM"></div></div>
+<div class="overlay" id="cnOv" onclick="if(event.target===this)closeCN()"><div class="modal modal-sm" id="cnM"></div></div>
+<div class="overlay" id="attOv" onclick="if(event.target===this)this.classList.remove('show')"><div class="modal modal-sm" id="attM"></div></div>
+<div class="overlay" id="calOv" onclick="if(event.target===this)this.classList.remove('show')"><div class="modal" id="calM"></div></div>
+<div class="overlay" id="boardOv" onclick="if(event.target===this)this.classList.remove('show')"><div class="modal modal-lg" id="boardM"></div></div>
+<div class="img-modal" id="imgMo" onclick="this.classList.remove('show')"><img id="imgMoSrc"></div>
+<div class="toast" id="toast"></div>
 
-        // --- Event Listeners ---
+<script>
+// ═══════════════════════════════════════════
+// CONSTANTS
+// ═══════════════════════════════════════════
+const SJ=[
+  {id:"math",n:"수학",i:"📐",c:"#E63946"},{id:"home_ec",n:"가정",i:"🏠",c:"#F4A261"},
+  {id:"social",n:"사회",i:"🌍",c:"#2A9D8F"},{id:"english",n:"영어",i:"🔤",c:"#264653"},
+  {id:"pe",n:"체육",i:"⚽",c:"#E76F51"},{id:"korean",n:"국어",i:"📖",c:"#6A4C93"},
+  {id:"history",n:"역사",i:"🏛️",c:"#8B5E3C"},{id:"sciA",n:"과학A",i:"🔬",c:"#457B9D"},
+  {id:"sciB",n:"과학B",i:"🧪",c:"#1D3557"},{id:"music",n:"음악",i:"🎵",c:"#D4A373"},
+  {id:"tech",n:"기술",i:"⚙️",c:"#606C38"},{id:"art",n:"미술",i:"🎨",c:"#C2185B"},
+];
+const TABS=[
+  {id:"notes",n:"노트",i:"📝"},
+  {id:"exams",n:"지필고사",i:"✏️"},
+  {id:"perf",n:"수행평가",i:"📋"},
+  {id:"attend",n:"출결",i:"📊"},
+  {id:"todo",n:"할일",i:"✅"},
+  {id:"grades",n:"성적",i:"🏆"},
+  {id:"supplies",n:"준비물",i:"🎒"},
+  {id:"board",n:"게시판",i:"💬"},
+];
+const NS=["exams","perf","attend","grades","board"];
+const DY=["월","화","수","목","금"],PR=["1교시","2교시","3교시","4교시","5교시","6교시","7교시"];
+const ATT_TYPES=[
+  {id:"present",label:"출석",icon:"✅",short:"출"},
+  {id:"late",label:"지각",icon:"⏰",short:"지"},
+  {id:"absent",label:"결석",icon:"❌",short:"결"},
+  {id:"early",label:"조퇴",icon:"🏃",short:"조"},
+];
+const TD=(()=>{const n=new Date();return`${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-${String(n.getDate()).padStart(2,'0')}`})();
 
-        // 1. Language Select
-        langBtns.forEach(btn => {
-            btn.addEventListener('click', () => {
-                langBtns.forEach(b => {
-                    b.classList.remove('bg-indigo-600', 'text-white');
-                    b.classList.add('bg-white', 'text-gray-700');
-                });
-                btn.classList.remove('bg-white', 'text-gray-700');
-                btn.classList.add('bg-indigo-600', 'text-white');
-                currentLang = btn.dataset.lang;
-            });
-        });
+// ═══════════════════════════════════════════
+// CORE UTILS
+// ═══════════════════════════════════════════
+let st={tab:"notes",si:0};
+const S=()=>SJ[st.si];
+function ls(k,v){if(v===undefined){try{const d=localStorage.getItem("sh2_"+k);return d?JSON.parse(d):null}catch{return null}}try{localStorage.setItem("sh2_"+k,JSON.stringify(v))}catch{}}
+function esc(s){const d=document.createElement("div");d.textContent=String(s||"");return d.innerHTML}
+function toast(m){const t=document.getElementById("toast");t.textContent=m||"저장 완료";t.classList.add("show");setTimeout(()=>t.classList.remove("show"),1600)}
+function sj(id){return SJ.find(x=>x.id===id)||SJ[0]}
 
-        // 2. Drag & Drop
-        dropZone.addEventListener('dragover', (e) => {
-            e.preventDefault();
-            dropZone.classList.add('drag-active');
-        });
-        dropZone.addEventListener('dragleave', () => {
-            dropZone.classList.remove('drag-active');
-        });
-        dropZone.addEventListener('drop', (e) => {
-            e.preventDefault();
-            dropZone.classList.remove('drag-active');
-            handleFiles(e.dataTransfer.files);
-        });
-        dropZone.addEventListener('click', (e) => {
-            if(e.target !== resetBtn && !resetBtn.contains(e.target)) fileInput.click();
-        });
-        fileInput.addEventListener('change', (e) => {
-            handleFiles(e.target.files);
-        });
+// Dark mode
+function toggleDark(){const d=document.body.classList.toggle("dark");ls("dark",d);document.getElementById("darkBtn").textContent=d?"☀️ 라이트":"🌙 다크";}
+if(ls("dark")){document.body.classList.add("dark");document.getElementById("darkBtn").textContent="☀️ 라이트";}
 
-        // 3. Reset
-        resetBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            resetAll();
-        });
+// ═══════════════════════════════════════════
+// TABS & RENDER
+// ═══════════════════════════════════════════
+function rTabs(){document.getElementById("tabs").innerHTML=TABS.map(t=>`<button class="${st.tab===t.id?'active':''}" onclick="swTab('${t.id}')">${t.i} ${t.n}</button>`).join("")}
+function rSubj(){const el=document.getElementById("subjects");if(NS.includes(st.tab)){el.style.display="none";return}el.style.display="flex";el.innerHTML=SJ.map((s,i)=>`<button class="spill ${st.si===i?'active':''}" style="${st.si===i?`border-color:${s.c};background:${s.c}0D;color:${s.c}`:''}" onclick="swSj(${i})">${s.i} ${s.n}</button>`).join("")}
+function swTab(id){st.tab=id;ren()}
+function swSj(i){st.si=i;ren()}
+function ren(){rTabs();rSubj();rCountdown();({notes:rNotes,exams:rExams,perf:rPerf,attend:rAttend,todo:rTodo,grades:rGrades,supplies:rSupplies,board:rBoard})[st.tab](document.getElementById("content"))}
 
-        // 4. Secret Code Trigger ("ko11")
-        resultText.addEventListener('input', (e) => {
-            const val = e.target.value.trim();
-            if (val === 'ko11' && !isMultiMode) {
-                isMultiMode = true;
-                fileInput.multiple = true; // 다중 파일 허용
-                multiBadge.classList.remove('hidden');
-                showToast("🔓 다중 파일 업로드 모드가 활성화되었습니다!");
-                resultText.value = ''; // 코드 지우기
-                document.getElementById('upload-msg').innerText = "여러 파일을 드래그하거나 클릭하여 업로드";
-            }
-        });
+// ═══════════════════════════════════════════
+// COUNTDOWN BANNER
+// ═══════════════════════════════════════════
+function rCountdown(){
+  const exams=[...gE()].sort((a,b)=>a.date.localeCompare(b.date));
+  const upcoming=exams.filter(e=>new Date(e.date)>=new Date(TD));
+  const el=document.getElementById("cdBanner");
+  if(!upcoming.length){el.innerHTML=`<div class="countdown-banner"><div class="cd-none">📅 등록된 지필고사 일정이 없습니다</div><button class="btn btn-s" style="font-size:11px;padding:6px 12px;flex-shrink:0;color:#fff;background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.2)" onclick="swTab('exams');ren()">등록하기</button></div>`;return;}
+  const next=upcoming[0];const s2=sj(next.subj);const dd=Math.ceil((new Date(next.date)-new Date(TD))/864e5);
+  const sem=next.sem==="1"?"1학기":"2학기";const tp=next.type==="mid"?"중간고사":"기말고사";
+  el.innerHTML=`<div class="countdown-banner">
+    <div style="text-align:center;flex-shrink:0">
+      <div class="cd-label">D-DAY</div>
+      <div class="cd-days">${dd===0?"D-Day":"D-"+dd}</div>
+      <div class="cd-unit">남은 날</div>
+    </div>
+    <div class="cd-divider"></div>
+    <div class="cd-info">
+      <div class="cd-label">다음 시험</div>
+      <div class="cd-name">${sem} ${tp}</div>
+      <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">
+        <span style="font-size:11px;color:rgba(255,255,255,.75);background:rgba(255,255,255,.1);padding:3px 8px;border-radius:5px">📅 ${next.date}</span>
+        <span style="font-size:11px;color:rgba(255,255,255,.75);background:rgba(255,255,255,.1);padding:3px 8px;border-radius:5px">${s2.i} ${s2.n} · ${next.per}교시</span>
+      </div>
+      ${upcoming.length>1?`<div style="font-size:10px;color:rgba(255,255,255,.5);margin-top:6px">외 ${upcoming.length-1}개 시험 일정</div>`:''}
+    </div>
+    <button onclick="swTab('exams');ren()" style="background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:10px;padding:7px 14px;cursor:pointer;font-size:11px;font-weight:700;font-family:inherit;flex-shrink:0">전체보기</button>
+  </div>`;
+}
 
-        // 5. Convert
-        convertBtn.addEventListener('click', startOCRProcess);
+// ═══════════════════════════════════════════
+// FEEDBACK
+// ═══════════════════════════════════════════
+let fbO=false;
+function toggleFB(){fbO=!fbO;document.getElementById("fbPanel").classList.toggle("show",fbO)}
+function getFB(){return ls("fb")||[]}
+function setFB(a){ls("fb",a)}
+function rFB(){const m=getFB();document.getElementById("fbMsgs").innerHTML=m.length===0?'<div style="text-align:center;color:var(--text3);font-size:12px;margin-top:40px">기능 건의, 오류 신고, 문의사항을<br>자유롭게 남겨주세요!</div>':m.map(x=>`<div class="fb-msg ${x.r}">${x.r==='user'?`<span style="font-size:9.5px;opacity:.6">[${x.t}]</span> `:''}<span>${esc(x.m)}</span></div>`).join("");const c=document.getElementById("fbMsgs");c.scrollTop=c.scrollHeight}
+function sendFB(){const inp=document.getElementById("fbInput"),t=document.getElementById("fbType").value,m=inp.value.trim();if(!m)return;const fb=getFB();fb.push({r:"user",t,m,ts:Date.now()});fb.push({r:"sys",m:"접수 완료! 감사합니다.",ts:Date.now()});setFB(fb);inp.value="";rFB()}
+rFB();
 
-        // 6. Copy
-        document.getElementById('copy-btn').addEventListener('click', () => {
-            if (!resultText.value) return;
-            navigator.clipboard.writeText(resultText.value).then(() => showToast('복사되었습니다.'));
-        });
+// ═══════════════════════════════════════════
+// NOTES
+// ═══════════════════════════════════════════
+let nE=null;
+function gN(){return ls("n_"+S().id)||[]}
+function sN(a){ls("n_"+S().id,a)}
+function rNotes(el){
+  nE=null;const notes=gN();
+  el.innerHTML=`<div class="panel">
+    <input class="inp mb-8" id="nT" placeholder="노트 제목" style="font-weight:600">
+    <textarea class="inp" id="nC" placeholder="내용을 입력하세요..." rows="3"></textarea>
+    <div class="mt-8 flex-between"><button class="btn btn-p" onclick="sNote()">추가</button><button class="btn btn-g" onclick="sNAll()">💾 저장</button></div>
+  </div>
+  ${notes.length===0?'<div class="empty"><div class="ei">📝</div><p>노트를 작성해보세요</p></div>':
+    [...notes].reverse().map((_,ri)=>{const i=notes.length-1-ri;const n=notes[i];return`<div class="icard icard-l" style="border-left-color:${S().c}">
+      <div class="flex-between"><strong style="font-size:13.5px">${esc(n.title)}</strong><div><button class="btn-icon" onclick="eNote(${i})">✏️</button><button class="btn-icon" onclick="dNote(${i})">🗑️</button></div></div>
+      <pre style="font-size:12px;color:var(--text2);margin-top:7px;white-space:pre-wrap;font-family:inherit;line-height:1.65">${esc(n.content)}</pre>
+      <span style="font-size:9.5px;color:var(--text3);margin-top:6px;display:block">${new Date(n.up).toLocaleString("ko-KR")}</span>
+    </div>`}).join("")}`;
+}
+function sNote(){const t=document.getElementById("nT").value.trim(),c=document.getElementById("nC").value;if(!t)return;const n=gN();if(nE!==null)n[nE]={...n[nE],title:t,content:c,up:Date.now()};else n.push({title:t,content:c,cr:Date.now(),up:Date.now()});sN(n);rNotes(document.getElementById("content"))}
+function sNAll(){const t=document.getElementById("nT").value.trim(),c=document.getElementById("nC").value.trim();if(t&&c){const n=gN();n.push({title:t,content:c,cr:Date.now(),up:Date.now()});sN(n)}toast("💾 저장 완료");rNotes(document.getElementById("content"))}
+function eNote(i){const n=gN();nE=i;document.getElementById("nT").value=n[i].title;document.getElementById("nC").value=n[i].content;document.querySelector(".panel .btn-p").textContent="수정 완료"}
+function dNote(i){const n=gN();n.splice(i,1);sN(n);rNotes(document.getElementById("content"))}
 
+// ═══════════════════════════════════════════
+// 지필고사
+// ═══════════════════════════════════════════
+function gE(){return ls("ex2")||[]}
+function sE(a){ls("ex2",a)}
+function gEI(){return ls("ei")||[]}
+function sEI(a){ls("ei",a)}
+function rExams(el){
+  const exams=[...gE()].sort((a,b)=>a.date.localeCompare(b.date)||a.per-b.per);
+  const imgs=gEI();const td=new Date().toISOString().split("T")[0];
+  el.innerHTML=`
+    <div class="panel">
+      <div class="panel-title">✏️ 지필고사 등록</div>
+      <div class="flex-row mb-8">
+        <select class="inp" id="eS" style="width:auto;flex:0 0 auto"><option value="1">1학기</option><option value="2">2학기</option></select>
+        <select class="inp" id="eT" style="width:auto;flex:0 0 auto"><option value="mid">중간고사</option><option value="final">기말고사</option></select>
+        <input type="date" class="inp" id="eD" value="${TD}" style="flex:1">
+      </div>
+      <div class="flex-row mb-8">
+        <select class="inp" id="eP" style="width:auto;flex:0 0 auto">${PR.map((p,i)=>`<option value="${i+1}">${p}</option>`).join("")}</select>
+        <select class="inp" id="eSj" style="width:auto;flex:1">${SJ.map(s=>`<option value="${s.id}">${s.i} ${s.n}</option>`).join("")}</select>
+        <button class="btn btn-p" onclick="aExam()">추가</button>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="flex-between mb-8"><div class="panel-title" style="margin:0">📷 사진</div><span style="font-size:11px;color:var(--text3)">${imgs.length}장</span></div>
+      <div class="upload-area" id="uA" onclick="document.getElementById('fI').click()">📁 클릭하여 사진 추가</div>
+      <input type="file" id="fI" accept="image/*" multiple style="display:none" onchange="hF(this.files)">
+      ${imgs.length?`<div class="img-gallery">${imgs.map((m,i)=>`<div class="img-item"><img src="${m.data}" onclick="oIM(${i})"><button class="xb" onclick="event.stopPropagation();dI(${i})">✕</button></div>`).join("")}</div>`:''}
+    </div>
+    ${exams.length===0?'<div class="empty"><div class="ei">📅</div><p>지필고사를 등록해보세요</p></div>':
+      exams.map(ex=>{
+        const s=sj(ex.subj);const dd=Math.ceil((new Date(ex.date)-new Date(td))/864e5);const past=dd<0;
+        const sem=ex.sem==="1"?"1학기":"2학기";const tp=ex.type==="mid"?"중간":"기말";
+        const bc=past?"background:var(--card2);color:var(--text3)":dd<=3?`background:${s.c}18;color:${s.c}`:dd<=7?`background:#EF6C0018;color:#EF6C00`:`background:#2E7D3218;color:#2E7D32`;
+        return`<div class="icard" style="border-left:4px solid ${s.c};${past?'opacity:.4':''}">
+          <div class="flex-between">
+            <div style="display:flex;align-items:center;gap:10px"><span style="font-size:20px">${s.i}</span><div>
+              <strong style="font-size:13px">${sem} ${tp} · ${s.n}</strong>
+              <div style="font-size:11px;color:var(--text2);margin-top:2px">${ex.date} · ${ex.per}교시</div></div></div>
+            <div style="display:flex;align-items:center;gap:8px"><span class="badge" style="${bc}">${past?'종료':dd===0?'D-Day':'D-'+dd}</span><button class="btn-icon" onclick="dExam('${ex.id}')">🗑️</button></div>
+          </div></div>`}).join("")}`;
+  const ua=document.getElementById("uA");if(ua){ua.ondragover=e=>{e.preventDefault();ua.style.borderColor="var(--accent)"};ua.ondragleave=()=>ua.style.borderColor="";ua.ondrop=e=>{e.preventDefault();ua.style.borderColor="";hF(e.dataTransfer.files)}}
+}
+function aExam(){const sem=document.getElementById("eS").value,type=document.getElementById("eT").value,date=document.getElementById("eD").value,per=+document.getElementById("eP").value,subj=document.getElementById("eSj").value;if(!date)return;const e=gE();e.push({sem,type,date,per,subj,id:Date.now()+""});sE(e);rExams(document.getElementById("content"));rCountdown()}
+function dExam(id){sE(gE().filter(x=>x.id!==id));rExams(document.getElementById("content"));rCountdown()}
+function hF(files){const imgs=gEI();let ld=0,tot=0;for(const f of files)if(f.type.startsWith("image/"))tot++;if(!tot)return;for(const f of files){if(!f.type.startsWith("image/"))continue;const r=new FileReader();r.onload=e=>{const img=new Image();img.onload=()=>{const c=document.createElement("canvas");const M=1200;let w=img.width,h=img.height;if(w>M||h>M){if(w>h){h=h*M/w;w=M}else{w=w*M/h;h=M}}c.width=w;c.height=h;c.getContext("2d").drawImage(img,0,0,w,h);imgs.push({name:f.name,data:c.toDataURL("image/jpeg",.7)});if(++ld===tot){sEI(imgs);rExams(document.getElementById("content"));toast("📷 사진 저장됨")}};img.src=e.target.result};r.readAsDataURL(f)}}
+function dI(i){const imgs=gEI();imgs.splice(i,1);sEI(imgs);rExams(document.getElementById("content"))}
+function oIM(i){document.getElementById("imgMoSrc").src=gEI()[i].data;document.getElementById("imgMo").classList.add("show")}
 
-        // --- Functions ---
+// ═══════════════════════════════════════════
+// 수행평가
+// ═══════════════════════════════════════════
+function gP(){return ls("pf")||[]}
+function sP(a){ls("pf",a)}
+let pEid=null;
+function rPerf(el){
+  const pf=gP();const td=new Date().toISOString().split("T")[0];
+  const act=pf.filter(p=>!p.done).sort((a,b)=>new Date(a.ed)-new Date(b.ed));
+  const done=pf.filter(p=>p.done).sort((a,b)=>new Date(b.ed)-new Date(a.ed));
+  el.innerHTML=`
+    <div class="panel">
+      <div class="panel-title">${pEid?'📝 수정':'📋 등록'}</div>
+      <div class="flex-row mb-8">
+        <select class="inp" id="pS" style="width:auto;flex:0 0 auto">${SJ.map(s=>`<option value="${s.id}">${s.i} ${s.n}</option>`).join("")}</select>
+        <input class="inp" id="pT" placeholder="제목" style="flex:1;min-width:80px">
+      </div>
+      <textarea class="inp mb-8" id="pDt" placeholder="세부사항" rows="2"></textarea>
+      <div class="flex-row mb-8 g-12">
+        <div style="flex:1"><label style="font-size:10.5px;color:var(--text3)">시작일</label><input type="date" class="inp" id="pSd" value="${TD}"></div>
+        <div style="flex:1"><label style="font-size:10.5px;color:var(--text3)">마감일</label><input type="date" class="inp" id="pEd" value="${TD}"></div>
+      </div>
+      <div class="flex-row g-8">
+        <button class="btn btn-p" onclick="aP()">${pEid?'수정 완료':'등록'}</button>
+        ${pEid?'<button class="btn btn-s" onclick="cPE()">취소</button>':''}
+      </div>
+    </div>
+    ${!act.length&&!done.length?'<div class="empty"><div class="ei">📋</div><p>수행평가를 등록해보세요</p></div>':''}
+    ${act.map(p=>{
+      const s=sj(p.sj);const end=new Date(p.ed),now=new Date(td),start=new Date(p.sd);
+      const tot=Math.max((end-start)/864e5,1);const el2=Math.min(Math.max((now-start)/864e5,0),tot);const pct=Math.round(el2/tot*100);
+      const dd=Math.ceil((end-now)/864e5);const past=dd<0;
+      const stx=past?'기한초과':dd===0?'오늘마감':`D-${dd}`;const sc=past||dd<=3?'var(--red)':dd<=7?'var(--orange)':'var(--green)';
+      return`<div class="pcard" style="border-left:4px solid ${s.c}">
+        <div class="flex-between">
+          <div style="display:flex;align-items:center;gap:8px">
+            <input type="checkbox" onchange="cpP('${p.id}')" style="width:16px;height:16px;cursor:pointer;accent-color:${s.c}">
+            <span style="font-size:17px">${s.i}</span>
+            <div><strong style="font-size:12.5px">${esc(p.ti)}</strong><div style="font-size:10.5px;color:var(--text2)">${s.n} · ${p.sd} ~ ${p.ed}</div></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:5px">
+            <span class="badge" style="background:color-mix(in srgb,${sc} 12%,transparent);color:${sc}">${stx}</span>
+            <button class="btn-icon" onclick="eP('${p.id}')">✏️</button><button class="btn-icon" onclick="dP('${p.id}')">🗑️</button>
+          </div>
+        </div>
+        ${p.dt?`<div style="font-size:11.5px;color:var(--text2);margin-top:8px;padding:8px 11px;background:var(--card2);border-radius:9px;line-height:1.55;white-space:pre-wrap">${esc(p.dt)}</div>`:''}
+        <div class="pprog"><div class="pprog-bar" style="width:${past?100:pct}%;background:${s.c}"></div></div>
+      </div>`}).join("")}
+    ${done.length?`<div style="margin-top:20px;padding-top:16px;border-top:2px solid var(--border)">
+      <div style="font-weight:800;font-size:12.5px;color:var(--text2);margin-bottom:10px">✅ 완료</div>
+      ${done.map(p=>{const s=sj(p.sj);return`<div class="pcard" style="border-left:4px solid var(--text3);opacity:.55">
+        <div class="flex-between">
+          <div style="display:flex;align-items:center;gap:8px">
+            <input type="checkbox" checked onchange="udP('${p.id}')" style="width:16px;height:16px;cursor:pointer">
+            <span style="font-size:17px">${s.i}</span>
+            <div><strong style="font-size:12.5px;text-decoration:line-through;color:var(--text2)">${esc(p.ti)}</strong><div style="font-size:10.5px;color:var(--text3)">${s.n}</div></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:5px">
+            ${p.sc!=null&&p.sc!==''?`<span class="badge" style="background:rgba(61,90,254,.12);color:var(--accent)">${p.sc}점</span>`:`<button class="btn btn-s" style="font-size:10px;padding:3px 9px" onclick="scP('${p.id}')">점수</button>`}
+            <button class="btn-icon" onclick="dP('${p.id}')">🗑️</button>
+          </div>
+        </div></div>`}).join("")}</div>`:''}`;
+}
+function aP(){const sj2=document.getElementById("pS").value,ti=document.getElementById("pT").value.trim(),dt=document.getElementById("pDt").value,sd=document.getElementById("pSd").value,ed=document.getElementById("pEd").value;if(!ti||!sd||!ed)return;const p=gP();if(pEid){const idx=p.findIndex(x=>x.id==pEid);if(idx>=0)p[idx]={...p[idx],sj:sj2,ti,dt,sd,ed};pEid=null}else p.push({sj:sj2,ti,dt,sd,ed,id:Date.now()+"",done:false});sP(p);rPerf(document.getElementById("content"))}
+function eP(id){const p=gP().find(x=>x.id==id);if(!p)return;pEid=id;rPerf(document.getElementById("content"));document.getElementById("pS").value=p.sj;document.getElementById("pT").value=p.ti;document.getElementById("pDt").value=p.dt||"";document.getElementById("pSd").value=p.sd;document.getElementById("pEd").value=p.ed}
+function cPE(){pEid=null;rPerf(document.getElementById("content"))}
+function dP(id){sP(gP().filter(x=>x.id!=id));rPerf(document.getElementById("content"))}
+function cpP(id){const p=gP();const x=p.find(a=>a.id==id);if(x)x.done=true;sP(p);rPerf(document.getElementById("content"))}
+function udP(id){const p=gP();const x=p.find(a=>a.id==id);if(x){x.done=false;delete x.sc}sP(p);rPerf(document.getElementById("content"))}
+function scP(id){const v=prompt("받은 점수:");if(v===null)return;const p=gP();const x=p.find(a=>a.id==id);if(x)x.sc=v;sP(p);rPerf(document.getElementById("content"))}
 
-        function handleFiles(files) {
-            if (files.length === 0) return;
+// ═══════════════════════════════════════════
+// 출결 관리
+// ═══════════════════════════════════════════
+function gAtt(){return ls("att")||{}}
+function sAtt(a){ls("att",a)}
+let attViewYear=new Date().getFullYear();
+let attViewMonth=new Date().getMonth();
+function rAttend(el){
+  const att=gAtt();
+  // Stats
+  let stats={present:0,late:0,absent:0,early:0};
+  Object.values(att).forEach(v=>{if(stats[v]!==undefined)stats[v]++});
+  const total=Object.keys(att).length;
+  const rate=total?Math.round(stats.present/total*100):100;
+  // Month grid
+  const year=attViewYear,month=attViewMonth;
+  const monthName=`${year}년 ${month+1}월`;
+  const firstDay=new Date(year,month,1).getDay();
+  const daysInMonth=new Date(year,month+1,0).getDate();
+  let days=[];for(let i=0;i<firstDay;i++)days.push(null);
+  for(let i=1;i<=daysInMonth;i++)days.push(i);
+  el.innerHTML=`
+    <div class="panel">
+      <div class="att-stat">
+        <div class="att-stat-item"><div class="n" style="color:#4CAF50">${stats.present}</div><div class="l">출석</div></div>
+        <div class="att-stat-item"><div class="n" style="color:#FF9800">${stats.late}</div><div class="l">지각</div></div>
+        <div class="att-stat-item"><div class="n" style="color:#F44336">${stats.absent}</div><div class="l">결석</div></div>
+        <div class="att-stat-item"><div class="n" style="color:#2196F3">${stats.early}</div><div class="l">조퇴</div></div>
+        <div class="att-stat-item"><div class="n" style="color:var(--accent)">${rate}%</div><div class="l">출석률</div></div>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+        <button class="btn btn-s" style="padding:5px 11px;font-size:12px" onclick="attPrevMonth()">◀</button>
+        <strong style="font-size:14px">${monthName}</strong>
+        <button class="btn btn-s" style="padding:5px 11px;font-size:12px" onclick="attNextMonth()">▶</button>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-bottom:5px">
+        ${["일","월","화","수","목","금","토"].map((d,i)=>`<div style="text-align:center;font-size:10px;font-weight:800;color:${i===0?'var(--red)':i===6?'var(--accent)':'var(--text3)'};padding:4px 0">${d}</div>`).join("")}
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px">
+        ${days.map(d=>{
+          if(!d)return`<div></div>`;
+          const key=`${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+          const v=att[key];
+          const isToday=key===TD;
+          const cls=v?`att-day ${v}`:`att-day${isToday?' att-day-today':''}`;
+          const at=ATT_TYPES.find(x=>x.id===v);
+          return`<div class="${cls}" style="${isToday&&!v?'border:2px solid var(--accent)':''}" onclick="openAttModal('${key}',${d})">
+            <span class="att-mark">${at?at.icon:''}</span>
+            <span class="att-date">${d}</span>
+          </div>`}).join("")}
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">📋 날짜별 직접 입력</div>
+      <div class="flex-row g-8">
+        <input type="date" class="inp" id="attDate" value="${TD}" style="flex:1">
+        <select class="inp" id="attType" style="width:auto">
+          ${ATT_TYPES.map(t=>`<option value="${t.id}">${t.icon} ${t.label}</option>`).join("")}
+        </select>
+        <button class="btn btn-p" onclick="saveAtt()">저장</button>
+        <button class="btn btn-s" onclick="delAtt()">삭제</button>
+      </div>
+    </div>`;
+}
+function attPrevMonth(){attViewMonth--;if(attViewMonth<0){attViewMonth=11;attViewYear--;}rAttend(document.getElementById("content"))}
+function attNextMonth(){attViewMonth++;if(attViewMonth>11){attViewMonth=0;attViewYear++;}rAttend(document.getElementById("content"))}
+function openAttModal(key,day){
+  const att=gAtt();const v=att[key]||"";
+  document.getElementById("attDate").value=key;
+  document.getElementById("attType").value=v||"present";
+  toast(`${key} 출결 상태를 아래에서 설정하세요`);
+}
+function saveAtt(){const date=document.getElementById("attDate").value,type=document.getElementById("attType").value;if(!date)return;const att=gAtt();att[date]=type;sAtt(att);rAttend(document.getElementById("content"));toast("출결 저장됨")}
+function delAtt(){const date=document.getElementById("attDate").value;if(!date)return;const att=gAtt();delete att[date];sAtt(att);rAttend(document.getElementById("content"));toast("출결 삭제됨")}
 
-            // 다중 모드가 아니면 첫 번째 파일만
-            if (!isMultiMode && files.length > 1) {
-                showToast("⚠️ 현재는 단일 파일만 가능합니다. (ko11 입력 시 해제)");
-                selectedFiles = [files[0]];
-            } else if (!isMultiMode) {
-                selectedFiles = [files[0]];
-            } else {
-                // 다중 모드일 경우 기존 파일에 추가 (선택사항, 여기서는 덮어쓰기로 구현)
-                selectedFiles = Array.from(files); 
-            }
+// ═══════════════════════════════════════════
+// 할일 체크리스트
+// ═══════════════════════════════════════════
+function gTodo(){return ls("todo")||[]}
+function sTodo(a){ls("todo",a)}
+function rTodo(el){
+  const todos=gTodo();
+  const bySj={};SJ.forEach(s=>{bySj[s.id]=[]});
+  todos.forEach(t=>{ if(bySj[t.sj])bySj[t.sj].push(t);else bySj[t.sj]=bySj[t.sj]||[];});
+  const act=todos.filter(t=>!t.done);const done=todos.filter(t=>t.done);
+  el.innerHTML=`
+    <div class="panel">
+      <div class="panel-title">✅ 할일 추가</div>
+      <div class="flex-row mb-8">
+        <select class="inp" id="tdSj" style="width:auto;flex:0 0 auto">${SJ.map(s=>`<option value="${s.id}">${s.i} ${s.n}</option>`).join("")}</select>
+        <input class="inp" id="tdText" placeholder="할 일 내용" style="flex:1" onkeydown="if(event.key==='Enter')addTodo()">
+        <select class="inp" id="tdPri" style="width:auto;flex:0 0 auto">
+          <option value="high">🔴 높음</option><option value="mid" selected>🟡 보통</option><option value="low">🟢 낮음</option>
+        </select>
+      </div>
+      <div class="flex-row g-8">
+        <input type="date" class="inp" id="tdDue" style="flex:1">
+        <button class="btn btn-p" onclick="addTodo()">추가</button>
+      </div>
+    </div>
+    ${!act.length&&!done.length?'<div class="empty"><div class="ei">✅</div><p>할일을 추가해보세요</p></div>':''}
+    ${act.length?`<div class="panel" style="padding-bottom:8px">
+      <div class="panel-title">📌 진행 중 (${act.length})</div>
+      ${act.sort((a,b)=>{const po={high:0,mid:1,low:2};return(po[a.pri]||1)-(po[b.pri]||1)}).map(t=>{
+        const s=sj(t.sj);const pri={high:{c:"var(--red)",l:"높음"},mid:{c:"var(--orange)",l:"보통"},low:{c:"var(--green)",l:"낮음"}};const p=pri[t.pri]||pri.mid;
+        const dd=t.due?Math.ceil((new Date(t.due)-new Date(TD))/864e5):null;
+        return`<div class="chk-item">
+          <input type="checkbox" class="chk-cb" onchange="doneTodo('${t.id}')">
+          <div class="chk-text">
+            <div>${esc(t.text)}</div>
+            ${t.due?`<div style="font-size:10px;color:${dd<0?'var(--red)':dd<=2?'var(--orange)':'var(--text3)'};margin-top:2px">${dd<0?'⚠️ 기한초과':dd===0?'⏰ 오늘 마감':'📅 '+t.due}</div>`:''}
+          </div>
+          <span class="chk-subj-tag" style="background:${s.c}18;color:${s.c}">${s.i}${s.n}</span>
+          <span style="font-size:9.5px;font-weight:800;color:${p.c}">${p.l}</span>
+          <button class="btn-icon" onclick="delTodo('${t.id}')">🗑️</button>
+        </div>`}).join("")}
+    </div>`:''}
+    ${done.length?`<div class="panel" style="padding-bottom:8px;opacity:.7">
+      <div class="panel-title">✅ 완료 (${done.length}) <button class="btn btn-s" style="font-size:10px;padding:3px 9px;margin-left:auto" onclick="clearDoneTodo()">모두 삭제</button></div>
+      ${done.map(t=>{const s=sj(t.sj);return`<div class="chk-item done-item">
+        <input type="checkbox" class="chk-cb" checked onchange="undoneTodo('${t.id}')">
+        <div class="chk-text">${esc(t.text)}</div>
+        <span class="chk-subj-tag" style="background:var(--card3);color:var(--text3)">${s.i}${s.n}</span>
+        <button class="btn-icon" onclick="delTodo('${t.id}')">🗑️</button>
+      </div>`}).join("")}
+    </div>`:''}`;
+}
+function addTodo(){const sj2=document.getElementById("tdSj").value,text=document.getElementById("tdText").value.trim(),pri=document.getElementById("tdPri").value,due=document.getElementById("tdDue").value;if(!text)return;const t=gTodo();t.push({id:Date.now()+"",sj:sj2,text,pri,due,done:false});sTodo(t);rTodo(document.getElementById("content"))}
+function doneTodo(id){const t=gTodo();const x=t.find(a=>a.id===id);if(x)x.done=true;sTodo(t);rTodo(document.getElementById("content"))}
+function undoneTodo(id){const t=gTodo();const x=t.find(a=>a.id===id);if(x)x.done=false;sTodo(t);rTodo(document.getElementById("content"))}
+function delTodo(id){sTodo(gTodo().filter(x=>x.id!==id));rTodo(document.getElementById("content"))}
+function clearDoneTodo(){sTodo(gTodo().filter(x=>!x.done));rTodo(document.getElementById("content"))}
 
-            renderFilePreview();
-        }
+// ═══════════════════════════════════════════
+// 성적 일벽
+// ═══════════════════════════════════════════
+function gGrades(){return ls("grades")||[]}
+function sGrades(a){ls("grades",a)}
+let gradeChart=null;
+function rGrades(el){
+  const grades=gGrades();
+  const bySubj={};SJ.forEach(s=>{bySubj[s.id]=[]});
+  grades.forEach(g=>{if(!bySubj[g.sj])bySubj[g.sj]=[];bySubj[g.sj].push(g)});
+  // Summary per subject
+  const summaries=SJ.map(s=>{
+    const gs=bySubj[s.id];if(!gs.length)return null;
+    const scores=gs.filter(g=>g.score!==''&&g.score!==null&&g.score!==undefined).map(g=>+g.score);
+    const avg=scores.length?Math.round(scores.reduce((a,b)=>a+b,0)/scores.length*10)/10:null;
+    const latest=gs[gs.length-1];
+    return{s,gs,avg,latest};
+  }).filter(Boolean);
+  el.innerHTML=`
+    <div class="panel">
+      <div class="panel-title">🏆 성적 입력</div>
+      <div class="flex-row mb-8">
+        <select class="inp" id="grSj" style="width:auto;flex:0 0 auto">${SJ.map(s=>`<option value="${s.id}">${s.i} ${s.n}</option>`).join("")}</select>
+        <select class="inp" id="grSem" style="width:auto;flex:0 0 auto"><option value="1">1학기</option><option value="2">2학기</option></select>
+        <select class="inp" id="grType" style="width:auto;flex:0 0 auto"><option value="mid">중간</option><option value="final">기말</option></select>
+      </div>
+      <div class="flex-row mb-8">
+        <input class="inp" id="grScore" type="number" min="0" max="100" placeholder="점수 (0-100)" style="flex:1">
+        <input class="inp" id="grRank" type="number" min="1" placeholder="등수" style="flex:1">
+        <input class="inp" id="grTotal" type="number" min="1" placeholder="총인원" style="flex:1">
+        <button class="btn btn-p" onclick="addGrade()">추가</button>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">📈 성적 추이 그래프</div>
+      <div style="margin-bottom:10px;display:flex;gap:6px;flex-wrap:wrap">
+        ${SJ.map(s=>`<button onclick="selectGradeSubj('${s.id}')" id="grTab_${s.id}" class="btn btn-s" style="font-size:10.5px;padding:4px 9px">${s.i} ${s.n}</button>`).join("")}
+      </div>
+      <div class="chart-wrap" style="height:220px"><canvas id="gradeChart"></canvas></div>
+      <div id="gradeChartInfo" style="font-size:11px;color:var(--text3);text-align:center;margin-top:6px"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">📊 과목별 현황</div>
+      ${!summaries.length?'<div class="empty" style="padding:20px"><div class="ei">📊</div><p>성적을 입력해보세요</p></div>':
+        summaries.map(({s,gs,avg,latest})=>`<div class="grade-card" style="border-left-color:${s.c}">
+          <div class="flex-between">
+            <div style="display:flex;align-items:center;gap:10px">
+              <span style="font-size:22px">${s.i}</span>
+              <div>
+                <strong style="font-size:13.5px">${s.n}</strong>
+                <div style="font-size:11px;color:var(--text2);margin-top:2px">${gs.length}개 기록</div>
+              </div>
+            </div>
+            <div style="text-align:right">
+              <div class="grade-score" style="color:${s.c}">${avg!==null?avg:'-'}</div>
+              <div class="grade-rank" style="font-size:10px;color:var(--text3)">${latest.rank?`${latest.rank}/${latest.total||'?'}등`:'등수 미입력'}</div>
+            </div>
+          </div>
+          <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:5px">
+            ${gs.map(g=>`<span style="font-size:10.5px;padding:3px 9px;border-radius:6px;background:${s.c}15;color:${s.c};font-weight:700">${g.sem}학기 ${g.type==="mid"?"중간":"기말"}: ${g.score}점</span>`).join("")}
+          </div>
+          <button class="btn-icon" style="margin-top:5px;font-size:12px;opacity:.3" onclick="delGradeItem('${s.id}')">🗑️ 전체삭제</button>
+        </div>`).join("")}
+    </div>`;
+  // Init chart with first subject that has data
+  if(summaries.length){
+    selectGradeSubj(summaries[0].s.id);
+  }
+}
+let selGrSj=null;
+function selectGradeSubj(sid){
+  selGrSj=sid;
+  document.querySelectorAll("[id^='grTab_']").forEach(b=>b.classList.remove("btn-p"));
+  const btn=document.getElementById("grTab_"+sid);if(btn)btn.classList.add("btn-p");
+  drawGradeChart(sid);
+}
+function drawGradeChart(sid){
+  const grades=gGrades().filter(g=>g.sj===sid).sort((a,b)=>a.sem-b.sem||(a.type==="mid"?-1:1));
+  const s=sj(sid);
+  const labels=grades.map(g=>`${g.sem}학기 ${g.type==="mid"?"중간":"기말"}`);
+  const data=grades.map(g=>+g.score||0);
+  const infoEl=document.getElementById("gradeChartInfo");
+  if(!grades.length){if(infoEl)infoEl.textContent=s.n+" 성적 데이터가 없습니다";if(gradeChart){gradeChart.destroy();gradeChart=null;}return;}
+  if(infoEl)infoEl.textContent=`${s.i} ${s.n} | 평균: ${Math.round(data.reduce((a,b)=>a+b,0)/data.length*10)/10}점`;
+  const isDark=document.body.classList.contains("dark");
+  const ctx=document.getElementById("gradeChart");if(!ctx)return;
+  if(gradeChart){gradeChart.destroy();}
+  gradeChart=new Chart(ctx,{
+    type:"line",
+    data:{labels,datasets:[{
+      label:s.n,data,
+      borderColor:s.c,backgroundColor:s.c+"22",
+      pointBackgroundColor:s.c,pointRadius:6,pointHoverRadius:8,
+      borderWidth:2.5,fill:true,tension:.35
+    }]},
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>`${ctx.parsed.y}점`}}},
+      scales:{
+        y:{min:0,max:100,grid:{color:isDark?"rgba(255,255,255,.05)":"rgba(0,0,0,.05)"},ticks:{color:isDark?"#888":"#999",font:{size:10}}},
+        x:{grid:{display:false},ticks:{color:isDark?"#888":"#999",font:{size:10}}}
+      }
+    }
+  });
+}
+function addGrade(){const sj2=document.getElementById("grSj").value,sem=document.getElementById("grSem").value,type=document.getElementById("grType").value,score=document.getElementById("grScore").value,rank=document.getElementById("grRank").value,total=document.getElementById("grTotal").value;if(!score)return;const g=gGrades();g.push({id:Date.now()+"",sj:sj2,sem,type,score,rank,total});sGrades(g);rGrades(document.getElementById("content"))}
+function delGradeItem(sid){if(!confirm("이 과목의 모든 성적을 삭제할까요?"))return;sGrades(gGrades().filter(g=>g.sj!==sid));rGrades(document.getElementById("content"))}
 
-        function renderFilePreview() {
-            if (selectedFiles.length > 0) {
-                uploadPlaceholder.classList.add('hidden');
-                filePreviewList.classList.remove('hidden');
-                resetBtn.classList.remove('hidden');
-                
-                filePreviewList.innerHTML = '';
-                selectedFiles.forEach((file, idx) => {
-                    const isPDF = file.type === 'application/pdf';
-                    const iconClass = isPDF ? 'fa-file-pdf text-red-500' : 'fa-file-image text-indigo-500';
-                    
-                    const div = document.createElement('div');
-                    div.className = 'flex items-center justify-between bg-gray-100 p-3 rounded-lg text-sm';
-                    div.innerHTML = `
-                        <div class="flex items-center truncate">
-                            <i class="fa-solid ${iconClass} text-lg mr-3"></i>
-                            <span class="font-medium text-gray-700 truncate max-w-[150px]">${file.name}</span>
-                        </div>
-                        <span class="text-xs text-gray-400">${(file.size / 1024).toFixed(1)} KB</span>
-                    `;
-                    filePreviewList.appendChild(div);
-                });
-            }
-        }
+// ═══════════════════════════════════════════
+// 준비물 체크리스트
+// ═══════════════════════════════════════════
+function gSup(){return ls("sup")||[]}
+function sSup(a){ls("sup",a)}
+function rSupplies(el){
+  const sup=gSup();
+  const today=new Date();const tomorrow=new Date(today);tomorrow.setDate(today.getDate()+1);
+  const tmrStr=`${tomorrow.getFullYear()}-${String(tomorrow.getMonth()+1).padStart(2,'0')}-${String(tomorrow.getDate()).padStart(2,'0')}`;
+  const todayItems=sup.filter(s=>!s.date||s.date===TD);
+  const tmrItems=sup.filter(s=>s.date===tmrStr);
+  const pending=sup.filter(s=>!s.packed);
+  const packed=sup.filter(s=>s.packed);
+  el.innerHTML=`
+    <div class="panel">
+      <div class="panel-title">🎒 준비물 추가</div>
+      <div class="flex-row mb-8">
+        <select class="inp" id="supSj" style="width:auto;flex:0 0 auto">${SJ.map(s=>`<option value="${s.id}">${s.i} ${s.n}</option>`).join("")}</select>
+        <input class="inp" id="supText" placeholder="준비물 이름" style="flex:1" onkeydown="if(event.key==='Enter')addSupply()">
+      </div>
+      <div class="flex-row g-8">
+        <input type="date" class="inp" id="supDate" value="${tmrStr}" style="flex:1">
+        <textarea class="inp" id="supMemo" placeholder="메모 (선택)" rows="1" style="flex:2;min-height:38px"></textarea>
+        <button class="btn btn-p" onclick="addSupply()">추가</button>
+      </div>
+    </div>
+    ${pending.length?`<div class="panel" style="padding-bottom:8px">
+      <div class="panel-title" style="color:var(--orange)">⚠️ 챙겨야 할 준비물 (${pending.length})</div>
+      ${pending.map(s=>{const sobj=sj(s.sj);return`<div class="supply-item">
+        <input type="checkbox" class="supply-cb" onchange="packSupply('${s.id}')">
+        <div style="flex:1">
+          <div class="supply-name">${esc(s.text)}</div>
+          ${s.memo?`<div style="font-size:10px;color:var(--text3)">${esc(s.memo)}</div>`:''}
+          ${s.date?`<div style="font-size:10px;color:var(--accent);font-weight:700">${s.date}</div>`:''}
+        </div>
+        <span class="supply-subj" style="color:${sobj.c}">${sobj.i}${sobj.n}</span>
+        <button class="btn-icon" onclick="delSupply('${s.id}')">🗑️</button>
+      </div>`}).join("")}
+    </div>`:'<div class="panel"><div class="empty" style="padding:20px"><div class="ei">🎒</div><p>챙겨야 할 준비물이 없어요!</p></div></div>'}
+    ${packed.length?`<div class="panel" style="opacity:.6">
+      <div class="flex-between mb-8"><div class="panel-title" style="margin:0">✅ 챙긴 준비물</div><button class="btn btn-s" style="font-size:10px;padding:3px 9px" onclick="clearPackedSupply()">모두 삭제</button></div>
+      ${packed.map(s=>{const sobj=sj(s.sj);return`<div class="supply-item packed">
+        <input type="checkbox" class="supply-cb" checked onchange="unpackSupply('${s.id}')">
+        <div class="supply-name">${esc(s.text)}</div>
+        <span class="supply-subj" style="color:var(--text3)">${sobj.i}${sobj.n}</span>
+        <button class="btn-icon" onclick="delSupply('${s.id}')">🗑️</button>
+      </div>`}).join("")}
+    </div>`:''}`;
+}
+function addSupply(){const sj2=document.getElementById("supSj").value,text=document.getElementById("supText").value.trim(),date=document.getElementById("supDate").value,memo=document.getElementById("supMemo").value.trim();if(!text)return;const s=gSup();s.push({id:Date.now()+"",sj:sj2,text,date,memo,packed:false});sSup(s);rSupplies(document.getElementById("content"))}
+function packSupply(id){const s=gSup();const x=s.find(a=>a.id===id);if(x)x.packed=true;sSup(s);rSupplies(document.getElementById("content"))}
+function unpackSupply(id){const s=gSup();const x=s.find(a=>a.id===id);if(x)x.packed=false;sSup(s);rSupplies(document.getElementById("content"))}
+function delSupply(id){sSup(gSup().filter(x=>x.id!==id));rSupplies(document.getElementById("content"))}
+function clearPackedSupply(){sSup(gSup().filter(x=>!x.packed));rSupplies(document.getElementById("content"))}
 
-        function resetAll() {
-            selectedFiles = [];
-            fileInput.value = '';
-            filePreviewList.innerHTML = '';
-            filePreviewList.classList.add('hidden');
-            uploadPlaceholder.classList.remove('hidden');
-            resetBtn.classList.add('hidden');
-            resultText.value = '';
-        }
+// ═══════════════════════════════════════════
+// 달력 + 행사
+// ═══════════════════════════════════════════
+function gEvts(){return ls("evts")||[]}
+function sEvts(a){ls("evts",a)}
+let calYear=new Date().getFullYear();
+let calMonth=new Date().getMonth();
+function openCal(){
+  calYear=new Date().getFullYear();calMonth=new Date().getMonth();
+  document.getElementById("calOv").classList.add("show");
+  rCal();
+}
+function rCal(){
+  const evts=gEvts();
+  const year=calYear,month=calMonth;
+  const monthName=`${year}년 ${month+1}월`;
+  const firstDay=new Date(year,month,1).getDay();
+  const daysInMonth=new Date(year,month+1,0).getDate();
+  let days=[];for(let i=0;i<firstDay;i++)days.push(null);
+  for(let i=1;i<=daysInMonth;i++)days.push(i);
+  const monthEvts=evts.filter(e=>{const d=new Date(e.date);return d.getFullYear()===year&&d.getMonth()===month});
+  document.getElementById("calM").innerHTML=`
+    <div class="flex-between mb-12"><h2 style="font-size:17px;font-weight:800">📅 달력 & 행사</h2><button class="btn-icon" style="opacity:.5;font-size:20px" onclick="document.getElementById('calOv').classList.remove('show')">✕</button></div>
+    <div class="cal-nav">
+      <button onclick="calPrev()">◀</button>
+      <h3>${monthName}</h3>
+      <button onclick="calNext()">▶</button>
+    </div>
+    <div class="cal-header">
+      ${["일","월","화","수","목","금","토"].map((d,i)=>`<span style="color:${i===0?'var(--red)':i===6?'var(--accent)':'var(--text3)'}">${d}</span>`).join("")}
+    </div>
+    <div class="cal-grid">
+      ${days.map(d=>{
+        if(!d)return`<div></div>`;
+        const key=`${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+        const dayEvts=evts.filter(e=>e.date===key);
+        const isToday=key===TD;
+        return`<div class="cal-day${isToday?' today':''}${dayEvts.length?' has-event':''}" onclick="addCalEvent('${key}')">
+          <span class="cal-dn">${d}</span>
+          <div class="cal-evts">
+            ${dayEvts.slice(0,2).map(e=>`<div class="cal-evt-dot" style="background:${e.color||'var(--accent)'}22;color:${e.color||'var(--accent)'}">${esc(e.title)}</div>`).join("")}
+          </div>
+        </div>`}).join("")}
+    </div>
+    <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border)">
+      <div class="panel-title">📌 ${month+1}월 행사 목록</div>
+      ${!monthEvts.length?'<p style="color:var(--text3);font-size:12px;text-align:center;padding:12px">행사 없음 · 날짜를 클릭하여 추가</p>':
+        monthEvts.sort((a,b)=>a.date.localeCompare(b.date)).map(e=>`<div class="icard" style="border-left:4px solid ${e.color||'var(--accent)'}">
+          <div class="flex-between">
+            <div><strong style="font-size:12.5px">${esc(e.title)}</strong><div style="font-size:10.5px;color:var(--text2);margin-top:2px">📅 ${e.date}</div></div>
+            <button class="btn-icon" onclick="delEvt('${e.id}')">🗑️</button>
+          </div>
+          ${e.desc?`<div style="font-size:11.5px;color:var(--text2);margin-top:6px">${esc(e.desc)}</div>`:''}
+        </div>`).join("")}
+    </div>`;
+}
+function calPrev(){calMonth--;if(calMonth<0){calMonth=11;calYear--;}rCal()}
+function calNext(){calMonth++;if(calMonth>11){calMonth=0;calYear++;}rCal()}
+function addCalEvent(date){
+  const title=prompt("행사 이름:");if(!title)return;
+  const desc=prompt("설명 (선택):")||"";
+  const colors=["#3D5AFE","#E63946","#2E7D32","#E65100","#6A1B9A","#00838F"];
+  const color=colors[Math.floor(Math.random()*colors.length)];
+  const evts=gEvts();evts.push({id:Date.now()+"",date,title,desc,color});sEvts(evts);rCal();
+}
+function delEvt(id){sEvts(gEvts().filter(x=>x.id!==id));rCal()}
 
-        // --- Core OCR Logic ---
+// ═══════════════════════════════════════════
+// 게시판 (커뮤니티)
+// ═══════════════════════════════════════════
+function gPosts(){return ls("posts")||[]}
+function sPosts(a){ls("posts",a)}
+function gLikes(){return ls("likes")||{}}
+function sLikes(a){ls("likes",a)}
+let boardFilter="all";
+function rBoard(el){
+  const posts=[...gPosts()].sort((a,b)=>b.ts-a.ts);
+  const likes=gLikes();
+  const cats=["all","공부팁","질문","자유","정보공유"];
+  const filtered=boardFilter==="all"?posts:posts.filter(p=>p.cat===boardFilter);
+  el.innerHTML=`
+    <div class="panel">
+      <div class="panel-title">✍️ 새 글 작성</div>
+      <div class="flex-row mb-8">
+        <input class="inp" id="bpNick" placeholder="닉네임" style="flex:0 0 90px">
+        <select class="inp" id="bpCat" style="width:auto">
+          <option value="공부팁">📚 공부팁</option><option value="질문">❓ 질문</option>
+          <option value="자유">💬 자유</option><option value="정보공유">📢 정보공유</option>
+        </select>
+        <input class="inp" id="bpTitle" placeholder="제목" style="flex:1">
+      </div>
+      <textarea class="inp mb-8" id="bpBody" placeholder="내용을 입력하세요..." rows="3"></textarea>
+      <button class="btn btn-p" onclick="addPost()">게시하기</button>
+    </div>
+    <div class="flex-row mb-12 g-8">
+      ${cats.map(c=>`<button onclick="boardFilter='${c}';rBoard(document.getElementById('content'))" class="btn ${boardFilter===c?'btn-p':'btn-s'}" style="font-size:11px;padding:5px 12px">${c==="all"?"전체":c}</button>`).join("")}
+    </div>
+    ${!filtered.length?'<div class="empty"><div class="ei">💬</div><p>첫 번째 글을 작성해보세요!</p></div>':
+      filtered.map(p=>{
+        const catColors={공부팁:"#3D5AFE",질문:"#E63946",자유:"#2E7D32",정보공유:"#E65100"};
+        const cc=catColors[p.cat]||"#888";
+        const isLiked=likes[p.id];
+        return`<div class="board-post" id="bp_${p.id}">
+          <div class="board-post-hdr">
+            <div>
+              <span class="board-tag" style="background:${cc}18;color:${cc};margin-right:6px">${p.cat}</span>
+              <span class="board-author">${esc(p.nick)}</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px">
+              <span class="board-time">${fmtTime(p.ts)}</span>
+              <button class="btn-icon" onclick="delPost('${p.id}')">🗑️</button>
+            </div>
+          </div>
+          <div class="board-title" onclick="toggleBoard('${p.id}')">${esc(p.title)}</div>
+          <div class="board-preview">${esc(p.body)}</div>
+          <div class="board-detail" id="bd_${p.id}">${esc(p.body)}</div>
+          <div style="display:flex;align-items:center;gap:8px;margin-top:10px">
+            <button class="board-likes ${isLiked?'liked':''}" onclick="likePost('${p.id}')">
+              ${isLiked?'❤️':'🤍'} ${(p.likes||0)+(isLiked?0:0)}
+            </button>
+            <button class="btn btn-s" style="font-size:10.5px;padding:4px 10px" onclick="toggleComment('${p.id}')">💬 댓글 ${(p.comments||[]).length}</button>
+          </div>
+          <div class="comment-area" id="ca_${p.id}">
+            ${(p.comments||[]).map(c=>`<div class="comment-item">
+              <div class="comment-meta">${esc(c.nick)} · ${fmtTime(c.ts)}</div>
+              <div>${esc(c.text)}</div>
+            </div>`).join("")}
+            <div class="flex-row mt-8 g-8">
+              <input class="inp" id="ci_${p.id}" placeholder="댓글 닉네임" style="flex:0 0 80px;font-size:11.5px;padding:7px 10px" onkeydown="if(event.key==='Enter')addComment('${p.id}')">
+              <input class="inp" id="ct_${p.id}" placeholder="댓글 내용" style="flex:1;font-size:11.5px;padding:7px 10px" onkeydown="if(event.key==='Enter')addComment('${p.id}')">
+              <button class="btn btn-p" style="font-size:11px;padding:6px 12px" onclick="addComment('${p.id}')">등록</button>
+            </div>
+          </div>
+        </div>`}).join("")}`;
+}
+function fmtTime(ts){const d=new Date(ts);return`${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`}
+function toggleBoard(id){document.getElementById("bd_"+id).classList.toggle("show")}
+function toggleComment(id){document.getElementById("ca_"+id).classList.toggle("show")}
+function addPost(){const nick=document.getElementById("bpNick").value.trim()||"익명",cat=document.getElementById("bpCat").value,title=document.getElementById("bpTitle").value.trim(),body=document.getElementById("bpBody").value.trim();if(!title||!body)return;const p=gPosts();p.push({id:Date.now()+"",nick,cat,title,body,ts:Date.now(),likes:0,comments:[]});sPosts(p);rBoard(document.getElementById("content"));toast("게시되었습니다!")}
+function delPost(id){if(!confirm("삭제할까요?"))return;sPosts(gPosts().filter(x=>x.id!==id));rBoard(document.getElementById("content"))}
+function likePost(id){const l=gLikes();const p=gPosts();const post=p.find(x=>x.id===id);if(!post)return;if(l[id]){l[id]=false;if(post.likes>0)post.likes--;}else{l[id]=true;post.likes++;}sLikes(l);sPosts(p);rBoard(document.getElementById("content"))}
+function addComment(pid){const nick=document.getElementById("ci_"+pid).value.trim()||"익명",text=document.getElementById("ct_"+pid).value.trim();if(!text)return;const p=gPosts();const post=p.find(x=>x.id===pid);if(!post)return;if(!post.comments)post.comments=[];post.comments.push({nick,text,ts:Date.now()});sPosts(p);rBoard(document.getElementById("content"))}
 
-        async function startOCRProcess() {
-            if (selectedFiles.length === 0) {
-                showToast('변환할 파일을 먼저 업로드해주세요.');
-                return;
-            }
+// ═══════════════════════════════════════════
+// TIMETABLE
+// ═══════════════════════════════════════════
+function gTT(){return ls("tt")||{}}
+function sTT(a){ls("tt",a)}
+function gTR(){return ls("tr")||{}}
+function sTR(a){ls("tr",a)}
+function gCN(){return ls("cn")||{}}
+function sCN(a){ls("cn",a)}
+function openTT(){document.getElementById("ttOv").classList.add("show");rTT()}
+function closeTT(){document.getElementById("ttOv").classList.remove("show")}
+function rTT(){
+  const tt=gTT(),cn=gCN();
+  let h=`<div class="flex-between mb-12"><h2 style="font-size:17px;font-weight:800">📅 시간표</h2><button class="btn-icon" onclick="closeTT()" style="font-size:20px;opacity:.5">✕</button></div>
+  <div class="flex-row mb-12 g-8">
+    <select class="inp" id="tS" style="width:auto">${SJ.map(s=>`<option value="${s.id}">${s.i}${s.n}</option>`).join("")}<option value="">없음</option></select>
+    <input class="inp" id="tTe" placeholder="선생님" style="width:90px">
+    <select class="inp" id="tD" style="width:auto">${DY.map((d,i)=>`<option value="${i}">${d}</option>`).join("")}</select>
+    <select class="inp" id="tP" style="width:auto">${PR.map((p,i)=>`<option value="${i}">${p}</option>`).join("")}</select>
+    <button class="btn btn-p" onclick="aTT()">배치</button><button class="btn btn-s" style="color:var(--red)" onclick="cTT()">삭제</button>
+  </div>
+  <table class="tbl"><tr><th></th>${DY.map(d=>`<th>${d}</th>`).join("")}</tr>`;
+  for(let p=0;p<7;p++){h+=`<tr><th style="font-size:10.5px">${PR[p]}</th>`;for(let d=0;d<5;d++){const k=`${d}_${p}`,cl=tt[k],ns=cn[k]||[];if(cl){const s=SJ.find(x=>x.id===cl.sj);h+=`<td style="background:${s?s.c+'08':''}"><div class="tcell"><div class="tsubj">${s?s.i:''}${s?s.n:''}</div>${cl.te?`<div class="tteach" onclick="oTR('${esc(cl.te)}')">${esc(cl.te)}</div>`:''}${ns.length?`<div class="tnote">${esc(ns[ns.length-1].t)}</div>`:''}<button class="tadd" onclick="oCN(${d},${p})">+</button></div></td>`}else h+=`<td><div class="tcell"><button class="tadd" onclick="oCN(${d},${p})">+</button></div></td>`}h+=`</tr>`}
+  h+=`</table>`;document.getElementById("ttM").innerHTML=h;
+}
+function aTT(){const sj2=document.getElementById("tS").value,te=document.getElementById("tTe").value.trim(),d=document.getElementById("tD").value,p=document.getElementById("tP").value;const tt=gTT();tt[`${d}_${p}`]={sj:sj2,te};sTT(tt);rTT()}
+function cTT(){const d=document.getElementById("tD").value,p=document.getElementById("tP").value;const tt=gTT();delete tt[`${d}_${p}`];sTT(tt);rTT()}
+function oTR(nm){const r=gTR(),v=r[nm]||{s:0,cm:""};document.getElementById("trM").innerHTML=`<h3 style="margin-bottom:13px">👤 ${esc(nm)} 선생님</h3><div class="mb-12"><div style="font-size:11.5px;color:var(--text3);margin-bottom:4px">평가</div><div class="stars">${[1,2,3,4,5].map(i=>`<span onclick="sTRS('${esc(nm)}',${i})" style="color:${i<=v.s?'#FFB300':'#ddd'}">${i<=v.s?'★':'☆'}</span>`).join("")}</div></div><textarea class="inp mb-12" id="tCm" placeholder="코멘트" rows="3">${esc(v.cm)}</textarea><div class="flex-row g-8"><button class="btn btn-p" onclick="svTR('${esc(nm)}')">저장</button><button class="btn btn-s" onclick="closeTR()">닫기</button></div>`;document.getElementById("trOv").classList.add("show")}
+function closeTR(){document.getElementById("trOv").classList.remove("show")}
+function sTRS(nm,n){const r=gTR();if(!r[nm])r[nm]={s:0,cm:""};r[nm].s=n;sTR(r);oTR(nm)}
+function svTR(nm){const r=gTR();if(!r[nm])r[nm]={s:0,cm:""};r[nm].cm=document.getElementById("tCm").value;sTR(r);toast("평가 저장됨");closeTR()}
+let cD,cP2;
+function oCN(d,p){cD=d;cP2=p;rCN();document.getElementById("cnOv").classList.add("show")}
+function closeCN(){document.getElementById("cnOv").classList.remove("show");rTT()}
+function rCN(){const k=`${cD}_${cP2}`,cn=gCN(),ns=cn[k]||[],tt=gTT(),cl=tt[k],s=cl?SJ.find(x=>x.id===cl.sj):null;document.getElementById("cnM").innerHTML=`<h3 style="margin-bottom:13px">${s?s.i+' ':''}${DY[cD]} ${PR[cP2]} 세부 기록</h3><div class="mb-12"><textarea class="inp" id="cTx" placeholder="기록 내용" rows="2"></textarea><div class="mt-8 flex-row g-8"><input type="date" class="inp" id="cDt" value="${TD}" style="width:auto"><button class="btn btn-p" onclick="aCN()">추가</button></div></div>${!ns.length?'<p style="color:var(--text3);font-size:12px;text-align:center">기록 없음</p>':ns.map((n,i)=>`<div class="icard mb-8" style="padding:9px 11px"><div class="flex-between"><span style="font-size:9.5px;color:var(--text3)">${n.d||''}</span><div><button class="btn-icon" onclick="eCN(${i})">✏️</button><button class="btn-icon" onclick="dCN(${i})">🗑️</button></div></div><div style="font-size:12px;margin-top:4px;white-space:pre-wrap;line-height:1.5">${esc(n.t)}</div></div>`).join("")}`}
+function aCN(){const t=document.getElementById("cTx").value.trim();if(!t)return;const d=document.getElementById("cDt").value,k=`${cD}_${cP2}`,cn=gCN();if(!cn[k])cn[k]=[];cn[k].push({t,d});sCN(cn);rCN()}
+function eCN(i){const k=`${cD}_${cP2}`,cn=gCN(),v=prompt("수정:",cn[k][i].t);if(v===null)return;cn[k][i].t=v;sCN(cn);rCN()}
+function dCN(i){const k=`${cD}_${cP2}`,cn=gCN();cn[k].splice(i,1);if(!cn[k].length)delete cn[k];sCN(cn);rCN()}
 
-            setLoading(true);
-            resultText.value = '';
-            convertBtn.disabled = true;
-
-            const totalFiles = selectedFiles.length;
-            let combinedText = '';
-
-            try {
-                // Tesseract 워커 생성 (DataCloneError 수정된 v5 방식)
-                // 1. 언어(currentLang)를 첫 번째 인자로 바로 전달 (자동 loadLanguage/initialize 수행)
-                // 2. logger를 세 번째 인자(옵션 객체)로 전달하여 안전하게 등록
-                updateProgress(0, "엔진 초기화 중...", "OCR 엔진을 다운로드 및 준비하고 있습니다.");
-                
-                const worker = await Tesseract.createWorker(currentLang, 1, {
-                    logger: m => {
-                        // 워커 진행률 로그
-                        if (m.status === 'loading tesseract core') {
-                             updateProgress(0, '코어 로딩 중...', '잠시만 기다려주세요');
-                        } else if (m.status === 'loading language traineddata') {
-                             updateProgress(0, '언어 데이터 로딩 중...', '처음 실행 시 시간이 소요됩니다');
-                        }
-                    }
-                });
-                
-                // 주의: createWorker(lang)을 사용했으므로 별도의 loadLanguage/initialize 호출 불필요
-
-                // 파일 순차 처리
-                for (let i = 0; i < totalFiles; i++) {
-                    const file = selectedFiles[i];
-                    const fileNum = i + 1;
-                    
-                    updateProgress(
-                        (i / totalFiles) * 100, 
-                        `파일 처리 중 (${fileNum}/${totalFiles})`, 
-                        `${file.name} 분석하고 있습니다...`
-                    );
-
-                    let extractedText = '';
-
-                    if (file.type === 'application/pdf') {
-                        // PDF 처리
-                        extractedText = await processPDF(file, worker);
-                    } else {
-                        // 이미지 처리
-                        const { data: { text } } = await worker.recognize(file);
-                        extractedText = text;
-                    }
-
-                    combinedText += `--- [File: ${file.name}] ---\n${extractedText}\n\n`;
-                    resultText.value = combinedText; // 실시간 업데이트
-                    resultText.scrollTop = resultText.scrollHeight;
-                }
-
-                updateProgress(100, "완료!", "모든 변환이 끝났습니다.");
-                await worker.terminate(); // 워커 종료
-
-            } catch (err) {
-                console.error(err);
-                resultText.value += `\n[오류 발생]: ${err.message}\n(새로고침 후 다시 시도해보세요)`;
-                showToast("오류가 발생했습니다.");
-            } finally {
-                setLoading(false);
-                convertBtn.disabled = false;
-                document.getElementById('copy-btn').disabled = false;
-            }
-        }
-
-        // PDF 처리 함수 (모든 페이지 이미지로 변환 후 OCR)
-        async function processPDF(file, worker) {
-            const arrayBuffer = await file.arrayBuffer();
-            const pdf = await pdfjsLib.getDocument(arrayBuffer).promise;
-            let pdfText = '';
-
-            for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
-                statusSub.innerText = `PDF 페이지 변환 중 (${pageNum}/${pdf.numPages})...`;
-                
-                const page = await pdf.getPage(pageNum);
-                const viewport = page.getViewport({ scale: 2.0 }); // 화질을 위해 스케일 2배
-                
-                const canvas = document.createElement('canvas');
-                const context = canvas.getContext('2d');
-                canvas.height = viewport.height;
-                canvas.width = viewport.width;
-
-                await page.render({ canvasContext: context, viewport: viewport }).promise;
-
-                // 캔버스를 Blob(이미지)으로 변환
-                const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-                
-                // Tesseract 돌리기
-                const { data: { text } } = await worker.recognize(blob);
-                pdfText += `[Page ${pageNum}]\n${text}\n`;
-            }
-
-            return pdfText;
-        }
-
-        function updateProgress(percent, mainText, subText) {
-            progressBar.style.width = `${percent}%`;
-            progressPercent.innerText = `${Math.round(percent)}%`;
-            if(mainText) statusMain.innerText = mainText;
-            if(subText) statusSub.innerText = subText;
-        }
-
-        function setLoading(isLoading) {
-            if (isLoading) {
-                loadingOverlay.classList.remove('hidden');
-            } else {
-                loadingOverlay.classList.add('hidden');
-            }
-        }
-
-        function showToast(msg) {
-            document.getElementById('toast-msg').innerText = msg;
-            toast.classList.remove('translate-y-10', 'opacity-0');
-            setTimeout(() => {
-                toast.classList.add('translate-y-10', 'opacity-0');
-            }, 3000);
-        }
-    </script>
+// ═══════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════
+// Add calendar button to header
+document.querySelector(".hdr-actions").innerHTML+=`<button class="hdr-btn" onclick="openCal()">🗓️ 달력</button>`;
+ren();
+</script>
 </body>
 </html>
